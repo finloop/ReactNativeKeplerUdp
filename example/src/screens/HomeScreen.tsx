@@ -141,6 +141,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#16213e',
     borderRadius: 16,
     padding: 24,
+    margin: 10,
     justifyContent: 'space-between',
     borderWidth: 4,
     borderColor: 'transparent',
