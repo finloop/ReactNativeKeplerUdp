@@ -11,9 +11,14 @@ import {useNavigation} from '@amazon-devices/react-navigation__core';
 import {ReactNativeKeplerUdp} from '@amazon-devices/reactnativekeplerudp';
 import {Buffer} from 'buffer';
 import { NetworkInfo } from '../components/NetwokInfo';
+import { useIsEmulator } from '../hooks/useIsEmulator';
 
 const DISCOVERY_MESSAGE = 'Who is JellyfinServer?';
 const DISCOVERY_TIMEOUT_MS = 5000;
+const JELLYFIN_DISCOVERY_PORT = 7359;
+const RELAY_PORT = 7358;
+const EMULATOR_GATEWAY = '10.0.2.2';
+const BROADCAST_ADDR = '255.255.255.255';
 
 const emitter = new NativeEventEmitter();
 
@@ -24,8 +29,12 @@ interface ServerInfo {
   serverName?: string;
 }
 
+const EMULATOR_PROMPT =
+  'Emulator detected: run `python3 scripts/udp_broadcast_relay.py` on your host machine to forward UDP packets.';
+
 export const JellyfinDiscoveryScreen = () => {
   const navigation = useNavigation();
+  const isEmulator = useIsEmulator();
   const [servers, setServers] = useState<ServerInfo[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +89,9 @@ export const JellyfinDiscoveryScreen = () => {
       setIsSearching(false);
     };
 
+    const targetPort = isEmulator ? RELAY_PORT : JELLYFIN_DISCOVERY_PORT;
+    const targetAddr = isEmulator ? EMULATOR_GATEWAY : BROADCAST_ADDR;
+
     ReactNativeKeplerUdp.bind(socketId, 0, '0.0.0.0', (bindResult?: {message?: string}) => {
       if (bindResult?.message) {
         setError(`Bind failed: ${bindResult.message}`);
@@ -90,8 +102,8 @@ export const JellyfinDiscoveryScreen = () => {
       ReactNativeKeplerUdp.send(
         socketId,
         Buffer.from(DISCOVERY_MESSAGE).toString('base64'),
-        7358, // relay port; revert to JELLYFIN_DISCOVERY_PORT before shipping
-        '10.0.2.2', // relay host; revert to '255.255.255.255' before shipping
+        targetPort,
+        targetAddr,
         (sendErr?: {message: string}) => {
           if (sendErr) {
             setError(`Broadcast failed: ${sendErr.message}`);
@@ -102,11 +114,10 @@ export const JellyfinDiscoveryScreen = () => {
         },
       );
     });
-  }, []);
+  }, [isEmulator]);
 
   return (
     <View style={styles.container}>
-      <NetworkInfo />
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
@@ -115,6 +126,14 @@ export const JellyfinDiscoveryScreen = () => {
         </TouchableOpacity>
         <Text style={styles.title}>Jellyfin Discovery</Text>
       </View>
+
+      <NetworkInfo />
+
+      {isEmulator ? (
+        <View style={styles.emulatorBanner}>
+          <Text style={styles.emulatorBannerText}>{EMULATOR_PROMPT}</Text>
+        </View>
+      ) : null}
 
       <TouchableOpacity
         style={[styles.discoverButton, isSearching && styles.discoverButtonDisabled]}
@@ -248,5 +267,18 @@ const styles = StyleSheet.create({
   serverId: {
     color: '#8a8a9a',
     fontSize: 16,
+  },
+  emulatorBanner: {
+    backgroundColor: '#2a2a0e',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#8a8a2e',
+    padding: 12,
+    marginBottom: 16,
+  },
+  emulatorBannerText: {
+    color: '#e0e0a0',
+    fontSize: 14,
+    textAlign: 'center',
   },
 });

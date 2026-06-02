@@ -17,19 +17,15 @@ export const NetworkInfo = () => {
 
   return (
     <View style={styles.container}>
+      <Text style={styles.label}>Network Status</Text>
       <Text style={styles.text}>
-        getNetworkStateAsync().type: {networkState?.type}
+        Type: {networkState?.type ?? '—'}  ·  Connected:{' '}
+        {String(networkState?.isConnected ?? false)}  ·  Internet:{' '}
+        {String(networkState?.isInternetReachable ?? false)}
       </Text>
+      <Text style={styles.text}>IP: {ipAddress ?? '—'}</Text>
       <Text style={styles.text}>
-        getNetworkStateAsync().isConnected: {String(networkState?.isConnected)}
-      </Text>
-      <Text style={styles.text}>
-        getNetworkStateAsync().isInternetReachable:{' '}
-        {String(networkState?.isInternetReachable)}
-      </Text>
-      <Text style={styles.text}>getIpAddressAsync(): {ipAddress}</Text>
-      <Text style={styles.text}>
-        isAirplaneModeEnabledAsync(): {String(airplaneModeEnabled)}
+        Airplane mode: {String(airplaneModeEnabled ?? false)}
       </Text>
     </View>
   );
@@ -37,11 +33,20 @@ export const NetworkInfo = () => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: 'white',
-    flex: 1,
+    backgroundColor: '#16213e',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#2a2a4e',
+    padding: 12,
+    marginBottom: 16,
   },
   text: {
-    color: 'black',
-    fontSize: 32,
+    color: '#8a8a9a',
+    fontSize: 14,
+  },
+  label: {
+    color: '#e0e0e0',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
