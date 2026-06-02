@@ -23,6 +23,12 @@ const EXAMPLES: ExampleItem[] = [
     description: 'Demonstrates UDP socket creation, binding, send/receive between two sockets.',
     screen: 'PingPong',
   },
+  {
+    key: 'jellyfin',
+    title: 'Jellyfin Discovery',
+    description: 'Scans the local network for Jellyfin media servers using UDP broadcast.',
+    screen: 'JellyfinDiscovery',
+  },
 ];
 
 const NUM_COLUMNS = 4;

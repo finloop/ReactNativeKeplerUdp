@@ -1,6 +1,7 @@
 export type AppNavigatorParamList = {
   Home: undefined;
   PingPong: undefined;
+  JellyfinDiscovery: undefined;
 };
 
 declare global {

@@ -24,6 +24,8 @@
     "@amazon-devices/react-navigation__native": "~7.0.0",
     "@amazon-devices/react-navigation__stack": "~7.0.0",
     "@amazon-devices/reactnativekeplerudp": "file:..",
+    "@amazon-devices/expo-network": "~2.0.1",
+    "expo": "~50.0.0",
     "react": "18.2.0",
     "react-native": "0.72.0"
   },
