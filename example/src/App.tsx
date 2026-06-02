@@ -1,18 +1,40 @@
-import React, {useEffect, useState} from 'react';
-import {StyleSheet, Text, View, ScrollView} from 'react-native';
+import React, {useEffect, useRef, useState} from 'react';
+import {NativeEventEmitter, StyleSheet, Text, TouchableOpacity, View, ScrollView} from 'react-native';
 import {ReactNativeKeplerUdp} from '@amazon-devices/reactnativekeplerudp';
+import {Buffer} from 'buffer';
+
+const PING_PORT = 8888;
+const PONG_PORT = 8889;
+
+const emitter = new NativeEventEmitter();
 
 export const App = () => {
   const [log, setLog] = useState<string[]>([]);
+  const pingSocketIdRef = useRef(-1);
+  const pongSocketIdRef = useRef(-1);
 
   const addLog = (msg: string) => {
     setLog(prev => [...prev.slice(-50), msg]);
   };
 
-  useEffect(() => {
-    addLog('Creating UDP socket (udp4)...');
+  const sendPing = () => {
+    const pingId = pingSocketIdRef.current;
+    if (pingId === -1) return;
+    ReactNativeKeplerUdp.send(
+      pingId,
+      Buffer.from('PING').toString('base64'),
+      PONG_PORT,
+      '127.0.0.1',
+      () => {
+        addLog('[PING] manual PING -> :8889');
+      },
+    );
+  };
 
-    const socketId = ReactNativeKeplerUdp.createSocket({
+  useEffect(() => {
+    ReactNativeKeplerUdp.addListener('message');
+
+    const pingSocketId = ReactNativeKeplerUdp.createSocket({
       type: 'udp4',
       reuseAddr: true,
       reusePort: true,
@@ -20,40 +42,93 @@ export const App = () => {
       recvBufferSize: 4096,
       sendBufferSize: 4096,
     });
+    pingSocketIdRef.current = pingSocketId;
+    addLog(`[PING] Socket created (id=${pingSocketId})`);
 
-    addLog(`Socket created with ID: ${socketId}`);
+    const pongSocketId = ReactNativeKeplerUdp.createSocket({
+      type: 'udp4',
+      reuseAddr: true,
+      reusePort: true,
+      ipv6Only: false,
+      recvBufferSize: 4096,
+      sendBufferSize: 4096,
+    });
+    pongSocketIdRef.current = pongSocketId;
+    addLog(`[PONG] Socket created (id=${pongSocketId})`);
 
-    ReactNativeKeplerUdp.setBroadcast(socketId, true);
-    addLog('Broadcast enabled');
-
-    ReactNativeKeplerUdp.bind(socketId, 0, '0.0.0.0', () => {
-      addLog('Socket bound to port 0 (ephemeral)');
+    ReactNativeKeplerUdp.bind(pingSocketId, PING_PORT, '0.0.0.0', () => {
+      addLog(`[PING] Bound to 0.0.0.0:${PING_PORT}`);
     });
 
-    ReactNativeKeplerUdp.addListener('message');
-    addLog('Listening for messages...');
+    ReactNativeKeplerUdp.bind(pongSocketId, PONG_PORT, '0.0.0.0', () => {
+      addLog(`[PONG] Bound to 0.0.0.0:${PONG_PORT}`);
 
-    const testMsg = 'Hello UDP!';
-    ReactNativeKeplerUdp.send(
-      socketId,
-      btoa(testMsg),
-      8888,
-      '127.0.0.1',
-      () => {
-        addLog(`Sent: "${testMsg}" to 127.0.0.1:8888`);
+      addLog('=== Starting ping-pong ===');
+      ReactNativeKeplerUdp.send(
+        pingSocketId,
+        Buffer.from('PING').toString('base64'),
+        PONG_PORT,
+        '127.0.0.1',
+        () => {
+          addLog('[PING] sent PING -> :8889');
+        },
+      );
+    });
+
+    const subscription = emitter.addListener(
+      'UdpSocketMessage',
+      (payload: {id: number; data: string; address: string; port: number}) => {
+        const {id, data} = payload;
+        const msg = Buffer.from(data, 'base64').toString();
+        const label = id === pingSocketId ? 'PING' : 'PONG';
+
+        if (msg === 'PING') {
+          addLog(`[${label}] received PING`);
+          ReactNativeKeplerUdp.send(
+            id,
+            Buffer.from('PONG').toString('base64'),
+            PING_PORT,
+            '127.0.0.1',
+            () => {
+              addLog(`[${label}] sent PONG back -> :${PING_PORT}`);
+            },
+          );
+        } else if (msg === 'PONG') {
+          addLog(`[${label}] received PONG`);
+          setTimeout(() => {
+            const selfId = id === pingSocketId ? pingSocketId : pongSocketId;
+            const targetPort = id === pingSocketId ? PONG_PORT : PING_PORT;
+            ReactNativeKeplerUdp.send(
+              selfId,
+              Buffer.from('PING').toString('base64'),
+              targetPort,
+              '127.0.0.1',
+              () => {
+                addLog(`[${label}] sent PING -> :${targetPort}`);
+              },
+            );
+          }, 1000);
+        }
       },
     );
 
     return () => {
+      subscription.remove();
       ReactNativeKeplerUdp.removeListeners(1);
-      ReactNativeKeplerUdp.close(socketId, () => {
-        addLog('Socket closed');
+      ReactNativeKeplerUdp.close(pingSocketId, () => {
+        addLog('[PING] Socket closed');
+      });
+      ReactNativeKeplerUdp.close(pongSocketId, () => {
+        addLog('[PONG] Socket closed');
       });
     };
   }, []);
 
   return (
     <View style={styles.container}>
+      <TouchableOpacity style={styles.button} onPress={sendPing}>
+        <Text style={styles.buttonText}>Send PING</Text>
+      </TouchableOpacity>
       <ScrollView style={styles.log}>
         {log.map((entry, i) => (
           <Text key={i} style={styles.logEntry}>
@@ -71,9 +146,22 @@ const styles = StyleSheet.create({
     backgroundColor: '#1a1a2e',
     padding: 20,
   },
+  button: {
+    backgroundColor: '#e94560',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   log: {
     flex: 1,
-    marginTop: 40,
   },
   logEntry: {
     color: '#e0e0e0',
