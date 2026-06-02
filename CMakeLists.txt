@@ -24,10 +24,16 @@ endif()
 set(HEADERS
   kepler/turbo-modules/generated/ReactNativeKeplerUdpSpec.h
   kepler/turbo-modules/ReactNativeKeplerUdp.h
+  kepler/turbo-modules/Base64.h
+  kepler/turbo-modules/UdpSocket.h
+  kepler/turbo-modules/UdpSocketRegistry.h
 )
 set(SOURCES
     kepler/turbo-modules/generated/ReactNativeKeplerUdpSpec.cpp
     kepler/turbo-modules/ReactNativeKeplerUdp.cpp
+    kepler/turbo-modules/Base64.cpp
+    kepler/turbo-modules/UdpSocket.cpp
+    kepler/turbo-modules/UdpSocketRegistry.cpp
     kepler/AutoLinkInit.cpp
 )
 

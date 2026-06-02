@@ -9,7 +9,7 @@ export interface ReactNativeKeplerUdp extends KeplerTurboModule {
     ipv6Only: boolean;
     recvBufferSize: number;
     sendBufferSize: number;
-  }): void;
+  }): number;
 
   bind(
     id: number,

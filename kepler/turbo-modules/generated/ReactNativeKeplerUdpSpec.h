@@ -32,7 +32,7 @@ protected:
 public:
   void aggregateMethods(com::amazon::kepler::turbomodule::MethodAggregator<KeplerTurboModule>& methodAggregator) const noexcept override;
 
-  virtual void createSocket(com::amazon::kepler::turbomodule::JSObject options) = 0;
+  virtual double createSocket(com::amazon::kepler::turbomodule::JSObject options) = 0;
   virtual void bind(double id, double port, std::string address, com::amazon::kepler::turbomodule::Callback callback) = 0;
   virtual void close(double id, com::amazon::kepler::turbomodule::Callback callback) = 0;
   virtual void send(double id, std::string base64String, double port, std::string address, com::amazon::kepler::turbomodule::Callback callback) = 0;
