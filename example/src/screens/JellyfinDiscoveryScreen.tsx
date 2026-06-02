@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import {useNavigation} from '@amazon-devices/react-navigation__core';
-import {ReactNativeKeplerUdp} from '@amazon-devices/reactnativekeplerudp';
+import {ReactNativeKeplerUdp} from 'react-native-kepler-udp';
 import {Buffer} from 'buffer';
 import { NetworkInfo } from '../components/NetwokInfo';
 import { useIsEmulator } from '../hooks/useIsEmulator';

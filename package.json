@@ -1,5 +1,5 @@
 {
-  "name": "@amazon-devices/reactnativekeplerudp",
+  "name": "react-native-kepler-udp",
   "version": "0.0.1",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

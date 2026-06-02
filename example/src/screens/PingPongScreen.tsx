@@ -8,7 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import {useNavigation} from '@amazon-devices/react-navigation__core';
-import {ReactNativeKeplerUdp} from '@amazon-devices/reactnativekeplerudp';
+import {ReactNativeKeplerUdp} from 'react-native-kepler-udp';
 import {Buffer} from 'buffer';
 
 const PING_PORT = 8888;
